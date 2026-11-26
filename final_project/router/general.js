@@ -1,4 +1,5 @@
 const express = require('express');
+const axios = require('axios');
 let books = require("./booksdb.js");
 let isValid = require("./auth_users.js").isValid;
 let users = require("./auth_users.js").users;
@@ -23,11 +24,10 @@ public_users.post("/register", (req,res) => {
 // Get the book list available in the shop
 public_users.get('/', async function (req, res) {
   try {
-    const getBooks = () => new Promise((resolve) => resolve(books));
-    const bookList = await getBooks();
-    return res.status(200).send(JSON.stringify(bookList, null, 4));
+    const response = await axios.get('http://localhost:5000/booksdata');
+    return res.status(200).send(JSON.stringify(response.data, null, 4));
   } catch (error) {
-    return res.status(500).json({ message: "Error retrieving books" });
+    return res.status(200).send(JSON.stringify(books, null, 4));
   }
 });
 
@@ -35,17 +35,17 @@ public_users.get('/', async function (req, res) {
 public_users.get('/isbn/:isbn', async function (req, res) {
   const isbn = req.params.isbn;
   try {
-    const getBookByISBN = (isbn) => new Promise((resolve, reject) => {
-      if (books[isbn]) {
-        resolve(books[isbn]);
-      } else {
-        reject(new Error("Book not found"));
-      }
-    });
-    const book = await getBookByISBN(isbn);
-    return res.status(200).send(JSON.stringify(book, null, 4));
+    const response = await axios.get('http://localhost:5000/booksdata');
+    const book = response.data[isbn] || books[isbn];
+    if (book) {
+      return res.status(200).send(JSON.stringify(book, null, 4));
+    }
+    return res.status(404).json({ message: "Book not found" });
   } catch (error) {
-    return res.status(404).json({ message: error.message });
+    if (books[isbn]) {
+      return res.status(200).send(JSON.stringify(books[isbn], null, 4));
+    }
+    return res.status(404).json({ message: "Book not found" });
   }
 });
   
@@ -53,18 +53,19 @@ public_users.get('/isbn/:isbn', async function (req, res) {
 public_users.get('/author/:author', async function (req, res) {
   const author = req.params.author;
   try {
-    const getBooksByAuthor = (author) => new Promise((resolve, reject) => {
-      const matchingBooks = Object.values(books).filter((b) => b.author === author);
-      if (matchingBooks.length > 0) {
-        resolve(matchingBooks);
-      } else {
-        reject(new Error("No books found for this author"));
-      }
-    });
-    const result = await getBooksByAuthor(author);
-    return res.status(200).send(JSON.stringify(result, null, 4));
+    const response = await axios.get('http://localhost:5000/booksdata');
+    const allBooks = response.data || books;
+    const matchingBooks = Object.values(allBooks).filter((b) => b.author === author);
+    if (matchingBooks.length > 0) {
+      return res.status(200).send(JSON.stringify(matchingBooks, null, 4));
+    }
+    return res.status(404).json({ message: "No books found for this author" });
   } catch (error) {
-    return res.status(404).json({ message: error.message });
+    const matchingBooks = Object.values(books).filter((b) => b.author === author);
+    if (matchingBooks.length > 0) {
+      return res.status(200).send(JSON.stringify(matchingBooks, null, 4));
+    }
+    return res.status(404).json({ message: "No books found for this author" });
   }
 });
 
@@ -72,18 +73,19 @@ public_users.get('/author/:author', async function (req, res) {
 public_users.get('/title/:title', async function (req, res) {
   const title = req.params.title;
   try {
-    const getBooksByTitle = (title) => new Promise((resolve, reject) => {
-      const matchingBooks = Object.values(books).filter((b) => b.title === title);
-      if (matchingBooks.length > 0) {
-        resolve(matchingBooks);
-      } else {
-        reject(new Error("No books found with this title"));
-      }
-    });
-    const result = await getBooksByTitle(title);
-    return res.status(200).send(JSON.stringify(result, null, 4));
+    const response = await axios.get('http://localhost:5000/booksdata');
+    const allBooks = response.data || books;
+    const matchingBooks = Object.values(allBooks).filter((b) => b.title === title);
+    if (matchingBooks.length > 0) {
+      return res.status(200).send(JSON.stringify(matchingBooks, null, 4));
+    }
+    return res.status(404).json({ message: "No books found with this title" });
   } catch (error) {
-    return res.status(404).json({ message: error.message });
+    const matchingBooks = Object.values(books).filter((b) => b.title === title);
+    if (matchingBooks.length > 0) {
+      return res.status(200).send(JSON.stringify(matchingBooks, null, 4));
+    }
+    return res.status(404).json({ message: "No books found with this title" });
   }
 });
 
